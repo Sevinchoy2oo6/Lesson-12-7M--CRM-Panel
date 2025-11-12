@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+// ENUMS 
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+
+// MODELS 
+model User {
+  id        Int      @id @default(autoincrement())
+  fullName  String
+  email     String   @unique
+  password  String
+  role      Role     @default(STUDENT)
+  phone     String?
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // relations
+  groups                Group[]        @relation("TeacherGroups")
+  payments              Payment[]      @relation("UserPayments")
+  attendance            Attendance[]
+  contacts              Contact[]
+  notificationsSent     Notification[] @relation("SentNotifications")
+  notificationsReceived Notification[] @relation("ReceivedNotifications")
+}
+
+model Student {
+  id          Int      @id @default(autoincrement())
+  fullName    String
+  phone       String
+  parentName  String?
+  parentPhone String?
+  direction   String?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // relations
+  group      Group?       @relation(fields: [groupId], references: [id])
+  groupId    Int?
+  payments   Payment[]
+  attendance Attendance[]
+}
+
+model Group {
+  id        Int      @id @default(autoincrement())
+  name      String
+  course    String
+  schedule  String?
+  teacherId Int
+  teacher   User     @relation("TeacherGroups", fields: [teacherId], references: [id])
+  phone     String?
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // relations
+  students   Student[]
+  payments   Payment[]
+  attendance Attendance[]
+}
+
+model Payment {
+  id     Int      @id @default(autoincrement())
+  amount Float
+  date   DateTime @default(now())
+
+  studentId Int
+  student   Student @relation(fields: [studentId], references: [id])
+
+  groupId Int
+  group   Group @relation(fields: [groupId], references: [id])
+
+  userId Int
+  user   User @relation("UserPayments", fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model Attendance {
+  id     Int              @id @default(autoincrement())
+  date   DateTime         @default(now())
+  status AttendanceStatus
+
+  studentId Int
+  student   Student @relation(fields: [studentId], references: [id])
+
+  groupId Int
+  group   Group @relation(fields: [groupId], references: [id])
+
+  teacherId Int
+  teacher   User @relation(fields: [teacherId], references: [id])
+}
+
+model Report {
+  id            Int      @id @default(autoincrement())
+  month         String
+  totalStudents Int
+  totalTeachers Int
+  totalGroups   Int
+  leftStudents  Int
+  createdAt     DateTime @default(now())
+}
+
+model Contact {
+  id        Int      @id @default(autoincrement())
+  fullName  String
+  email     String
+  message   String
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id         Int      @id @default(autoincrement())
+  title      String
+  message    String
+  senderId   Int
+  receiverId Int?
+  sender     User     @relation("SentNotifications", fields: [senderId], references: [id])
+  receiver   User?    @relation("ReceivedNotifications", fields: [receiverId], references: [id])
+  createdAt  DateTime @default(now())
+  isRead     Boolean  @default(false)
+}
+
+model Upload {
+  id          Int      @id @default(autoincrement())
+  filePath    String
+  description String?
+  createdAt   DateTime @default(now())
+}
